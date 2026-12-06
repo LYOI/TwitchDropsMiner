@@ -89,6 +89,8 @@ default_settings = {
     "proxy": "",
     "telegram_bot_token": "",
     "telegram_chat_id": "",
+    "feishu_webhook_url": "",
+    "feishu_secret": "",
 }
 
 
@@ -221,6 +223,8 @@ class Settings:
     proxy: str
     telegram_bot_token: str
     telegram_chat_id: str
+    feishu_webhook_url: str
+    feishu_secret: str
 
     def __init__(self):
         self.load()

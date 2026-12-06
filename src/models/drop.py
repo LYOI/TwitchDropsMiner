@@ -15,6 +15,7 @@ from src.exceptions import GQLException, RequestInvalid
 from src.i18n import _
 from src.models.benefit import Benefit
 from src.services.discord_service import DiscordNotifier
+from src.services.feishu_service import FeishuNotifier
 from src.services.telegram_service import TelegramNotifier
 from src.utils import DropIgnoreReason
 
@@ -240,6 +241,7 @@ class BaseDrop:
         if self._claim_notifications_enabled():
             await self._send_telegram_notification()
             await self._send_discord_notification()
+            await self._send_feishu_notification()
 
     def _claim_notifications_enabled(self) -> bool:
         """Only an explicit opt-out disables claim alerts; settings problems cannot block a claim."""
@@ -267,6 +269,21 @@ class BaseDrop:
         except Exception:
             # Exception messages may contain the URL's secret token.
             logger.warning("Failed to send Discord notification")
+
+    async def _send_feishu_notification(self) -> None:
+        """Notify on the shared claim transition; transport failures cannot undo it."""
+        try:
+            settings = self._twitch.settings
+            webhook_url = getattr(settings, "feishu_webhook_url", "")
+            if webhook_url:
+                await FeishuNotifier(
+                    webhook_url,
+                    secret=getattr(settings, "feishu_secret", "") or "",
+                    diagnostics=getattr(self._twitch, "diagnostics", None),
+                ).notify_drop_claimed(self)
+        except Exception:
+            # Exception messages may contain the webhook's secret token.
+            logger.warning("Failed to send Feishu notification")
 
     async def _claim(self) -> bool:
         """
